@@ -12,9 +12,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import os
 import random
 import threading
 import time
+import urllib.parse
 import uuid
 from typing import Any, Callable
 
@@ -46,6 +48,47 @@ RECONNECT_MAX = 10
 RECONNECT_BASE = 5.0
 HEARTBEAT_INTERVAL = 15.0
 RECONCILE_TIMEOUT = 15.0
+
+_TIMEOUT_HINT = (
+    "Timeout terhubung ke host platform - koneksi tidak sampai ke server "
+    "(bukan masalah kredensial). Kemungkinan besar diblokir ISP/firewall. "
+    "Coba: (1) buka https://{platform} di browser; (2) pakai VPN atau ganti "
+    "jaringan (mis. hotspot HP); (3) set proxy: set HTTPS_PROXY=http://host:port "
+    "(login memakai env ini otomatis); (4) bila memakai domain mirror resmi, "
+    "ubah field 'platform' di Konfigurasi."
+)
+
+
+def _proxy_from_env() -> dict[str, Any]:
+    """Ambil konfigurasi proxy dari env (WSS_PROXY / HTTPS_PROXY / https_proxy).
+
+    Dipakai untuk WebSocket (requests sudah otomatis membaca env proxy).
+    Format: [http://][user:pass@]host:port
+    """
+    raw = (
+        os.environ.get("WSS_PROXY")
+        or os.environ.get("HTTPS_PROXY")
+        or os.environ.get("https_proxy")
+        or ""
+    ).strip()
+    if not raw:
+        return {}
+    if "://" not in raw:
+        raw = "http://" + raw
+    try:
+        parsed = urllib.parse.urlparse(raw)
+    except ValueError:
+        return {}
+    if not parsed.hostname:
+        return {}
+    out: dict[str, Any] = {
+        "proxy_type": "http",
+        "http_proxy_host": parsed.hostname,
+        "http_proxy_port": parsed.port or (443 if parsed.scheme == "https" else 80),
+    }
+    if parsed.username:
+        out["http_proxy_auth"] = (parsed.username, parsed.password or "")
+    return out
 
 
 class ConnectionError_(Exception):
@@ -359,7 +402,10 @@ class LiveConnection(ConnectionBase):
         try:
             self.token = await asyncio.to_thread(_do_login)
         except (requests.Timeout, requests.ConnectionError) as exc:
-            raise RetryableConnectionError(f"login timeout/jaringan: {exc}") from exc
+            raise RetryableConnectionError(
+                f"login timeout/jaringan: {exc}\n\n"
+                + _TIMEOUT_HINT.format(platform=self.cfg.platform)
+            ) from exc
         except FatalConnectionError:
             raise
         except Exception as exc:
@@ -387,6 +433,7 @@ class LiveConnection(ConnectionBase):
                 on_message=self._on_ws_message,
                 on_error=self._on_ws_error,
                 on_close=self._on_ws_close,
+                **_proxy_from_env(),  # dukungan proxy (VPN/ISP block workaround)
             )
             self._ws.run_forever()
             if self._closing:

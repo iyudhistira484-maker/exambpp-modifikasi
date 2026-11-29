@@ -52,6 +52,24 @@ agar parser `app/market.py` dikunci ke nama event & field harga yang benar.
 Menyimpan konfigurasi yang berubah saat sesi berjalan akan **menghentikan sesi
 otomatis** — tekan **Mulai** lagi untuk memakai konfigurasi baru.
 
+## Troubleshooting koneksi live
+
+**"Tes Koneksi" timeout** (`Connection to api.stockity.id timed out`):
+koneksi tidak sampai ke server (bukan kredensial) — biasanya blokiran ISP /
+firewall. Urutan penanganan:
+
+1. Buka `https://stockity.id` di browser dari jaringan yang sama. Kalau juga
+   tidak bisa → jaringan memang memblokir.
+2. **Pakai VPN**, atau coba jaringan lain (mis. hotspot HP).
+3. Lewat proxy: set env sebelum menjalankan aplikasi
+   `set HTTPS_PROXY=http://host:port` (dipakai login via requests, dan
+   otomatis juga untuk WebSocket).
+4. Bila platform memberikan **domain mirror resmi**, ubah field `platform` di
+   Konfigurasi (semua URL dibangkitkan dari field ini).
+
+**Login ditolak** (ada balasan server): periksa email/password — coba login
+manual di web Stockity dulu.
+
 ## Build (Windows)
 
 ```
