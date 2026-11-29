@@ -58,10 +58,19 @@ otomatis** — tekan **Mulai** lagi untuk memakai konfigurasi baru.
 koneksi tidak sampai ke server (bukan kredensial) — biasanya blokiran ISP /
 firewall. Urutan penanganan:
 
+0. **Cek pembajakan DNS**: jalankan `nslookup api.stockity.id` — bila jawabnya
+   mengarah ke host aneh (mis. `filter.*.com`, `internetpositif`, dsb.), DNS
+   ISP kamu dialihkan ke server filter. Buktikan dengan resolver lain:
+   `nslookup api.stockity.id 1.1.1.1`. Bila jawabannya berbeda/normal, ganti
+   DNS adapter jaringan ke `1.1.1.1` / `8.8.8.8` (atau aktifkan DoH di
+   Windows) lalu `ipconfig /flushdns` dan coba lagi. Bila tetap diblok,
+   pakai VPN/proxy — keduanya mem-bypass pembajakan DNS.
 1. Buka `https://stockity.id` di browser dari jaringan yang sama. Kalau juga
-   tidak bisa → jaringan memang memblokir.
-2. **Pakai VPN**, atau coba jaringan lain (mis. hotspot HP).
-3. Lewat proxy: set env sebelum menjalankan aplikasi
+   tidak bisa → jaringan memang memblokir. (Browser bisa tetap tembus karena
+   Secure DNS/DoH — bukan berarti jaringan bersih.)
+2. **Pakai VPN**, atau coba jaringan lain (mis. hotspot HP operator lain).
+3. Lewat proxy (DNS di-resolve di sisi proxy, ikut mem-bypass filter DNS
+   lokal): set env sebelum menjalankan aplikasi
    `set HTTPS_PROXY=http://host:port` (dipakai login via requests, dan
    otomatis juga untuk WebSocket).
 4. Bila platform memberikan **domain mirror resmi**, ubah field `platform` di
