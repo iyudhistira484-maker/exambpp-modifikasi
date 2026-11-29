@@ -23,7 +23,10 @@
     </div>
     <div class="flex items-center gap-2 text-xs">
       <span class="px-2 py-1 rounded bg-slate-800 text-slate-300"
-            x-text="state.mode === 'mock' ? 'MODE MOCK' : 'MODE LIVE'"></span>
+            x-text="state.mode === 'mock' ? 'MODE MOCK (simulasi)' : 'MODE LIVE'"></span>
+      <span class="px-2 py-1 rounded font-semibold"
+            :class="state.wallet_type === 'live' ? 'bg-rose-500/30 text-rose-200 animate-pulse' : 'bg-sky-500/20 text-sky-300'"
+            x-text="state.wallet_type === 'live' ? '⚠ UANG RIIL (wallet live)' : 'Wallet: demo (uang virtual)'"></span>
       <span class="px-2 py-1 rounded"
             :class="state.server_status === 'connected' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
             x-text="'Server: ' + (state.server_status || '-')"></span>
