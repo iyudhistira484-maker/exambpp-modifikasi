@@ -42,6 +42,18 @@ function dashboard() {
         }
       } catch (e) { /* server belum siap */ }
       this.connectWs();
+      // Fallback: bila WS putus, poll /state tiap 2 detik supaya dashboard
+      // tetap update (mis. lewat proxy yang memblokir WebSocket).
+      setInterval(async () => {
+        if (!this.ws || this.ws.readyState !== 1) {
+          try {
+            const r = await fetch('/state');
+            const snap = await r.json();
+            this.state = Object.assign(this.state, snap);
+            this.pushCandles();
+          } catch (e) { /* abaikan */ }
+        }
+      }, 2000);
     },
 
     initChart() {
