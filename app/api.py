@@ -126,6 +126,11 @@ def build_app(ctx: Any) -> FastAPI:
             raise HTTPException(400, f"konfigurasi tidak valid: {exc}") from exc
         save_config(new_cfg)
         ctx.config = new_cfg
+        if getattr(ctx, "on_config_change", None) is not None:
+            try:
+                ctx.on_config_change(new_cfg)
+            except Exception:
+                pass
         ctx.emit()
         return JSONResponse({"ok": True, "settings": new_cfg.redacted_dict()})
 

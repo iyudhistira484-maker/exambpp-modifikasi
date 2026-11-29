@@ -86,6 +86,7 @@ class RuntimeContext:
     start_fn: Any = None  # async fn() -> dict
     stop_fn: Any = None  # async fn() -> dict
     test_fn: Any = None  # async fn() -> dict
+    on_config_change: Any = None  # fn(cfg) - sinkronkan config baru ke app
     _listeners: list = field(default_factory=list)
     _loop: Any = None
 
@@ -131,6 +132,7 @@ class RuntimeContext:
             "mode": cfg.mode,
             "wallet_type": cfg.wallet_type,
             "asset_ric": cfg.asset_ric,
+            "interval_seconds": cfg.interval_seconds,
             "balance": self.balances.get(cfg.wallet_type, 0.0),
             "payout_pct": self.payouts.get(cfg.asset_ric, cfg.payout_pct),
             "profit_today": profit_today,

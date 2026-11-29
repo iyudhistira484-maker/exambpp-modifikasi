@@ -175,6 +175,7 @@ class CelloApp:
         self.ctx.start_fn = self.start_session
         self.ctx.stop_fn = self.stop_session
         self.ctx.test_fn = self.test_connection
+        self.ctx.on_config_change = self._apply_config
         self.ctx.on_notify = self._notify
 
         self.connection = None
@@ -216,7 +217,19 @@ class CelloApp:
         if self.machine.state == AppState.STOPPED:
             self.machine.transition(AppState.IDLE)
 
+        # Sinkronkan interval market dengan config terbaru (config bisa berubah
+        # lewat layar pengaturan sebelum sesi dimulai).
+        if self.market.interval != self.cfg.interval_seconds:
+            self.market = MarketData(self.cfg.interval_seconds)
+            self.ctx.market = self.market
+
         self.risk = RiskManager(self.cfg, start_balance=0.0)
+        # Guard harian harus menghitung trade sesi-sesi sebelumnya hari ini
+        # juga - kalau tidak, restart aplikasi = lolos stop loss harian.
+        try:
+            self.risk.daily_profit = self.store.daily_profit()
+        except Exception:
+            log.exception("gagal membaca profit harian untuk guard")
         self.ctx.risk = self.risk
         self.ctx.last_error = None
 
@@ -351,6 +364,11 @@ class CelloApp:
             except InvalidTransition:
                 pass
         self.ctx.emit()
+
+    def _apply_config(self, cfg: AppConfig) -> None:
+        """Config yang disimpan dari UI harus dipakai sesi berikutnya."""
+        self.cfg = cfg
+        self.ctx.config = cfg
 
     def _notify(self, reason: str) -> None:
         log.warning("NOTIFIKASI: %s", reason)

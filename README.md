@@ -71,7 +71,7 @@ ikon `cello.ico` dibuat dari `logo.png` 512px via Pillow). Salin seluruh folder
 | `expiry_strategy` | `grid` (expire_at jatuh tepat di batas interval) / `absolute` (fallback bila server komplain) |
 | `base_stake`, `martingale_multiplier`, `max_martingale_steps` | manajemen stake (kalah: x multiplier dibulatkan 1000; menang/draw: reset) |
 | `daily_stop_loss_pct`, `daily_target_profit_pct`, `max_trades_per_session`, `max_consecutive_losses`, `cooldown_seconds` | guard sesi |
-| `min_confidence`, `entry_offset_ms` | ambang sinyal & jendela entry (sisa wajib >= 1500 ms) |
+| `min_confidence`, `entry_offset_ms` | ambang sinyal & jendela entry (sisa wajib >= 1500 ms; jendela efektif minimal seluas satu interval supaya entry saat candle close selalu mungkin) |
 | `payout_pct` | payout aset (mock); di live dibaca dari event server |
 
 ## Sinyal (deterministik, pada candle close)

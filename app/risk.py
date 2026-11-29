@@ -85,14 +85,19 @@ class RiskManager:
         if self.stopped_reason:
             return self.stopped_reason
         reason = None
-        if self.daily_profit <= -self.loss_limit():
-            reason = "daily stop loss tercapai"
-        elif self.daily_profit >= self.profit_target():
-            reason = "target profit harian tercapai"
-        elif self.consecutive_losses >= self.cfg.max_consecutive_losses:
-            reason = "max_consecutive_losses tercapai"
-        elif self.trades_placed >= self.cfg.max_trades_per_session:
-            reason = "max_trades_per_session tercapai"
+        # Guard loss/target hanya bila saldo awal diketahui (> 0). Tanpa ini,
+        # limit = 0 dan sesi langsung dianggap stop loss saat saldo belum
+        # terbaca (bug fatal saat start live).
+        if self.session_start_balance > 0:
+            if self.daily_profit <= -self.loss_limit():
+                reason = "daily stop loss tercapai"
+            elif self.daily_profit >= self.profit_target():
+                reason = "target profit harian tercapai"
+        if reason is None:
+            if self.consecutive_losses >= self.cfg.max_consecutive_losses:
+                reason = "max_consecutive_losses tercapai"
+            elif self.trades_placed >= self.cfg.max_trades_per_session:
+                reason = "max_trades_per_session tercapai"
         if reason:
             self.stopped_reason = reason
         return reason

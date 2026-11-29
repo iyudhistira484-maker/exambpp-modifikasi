@@ -118,8 +118,9 @@ class ConnectionBase:
 
             if event == "balance_changed":
                 account_type, balance = parse_balance(payload)
-                self.balance_received = True
-                self._call(self.on_balance, account_type, balance)
+                # Flag di-set di thread loop yang sama dengan handler (hindari
+                # race: engine bisa melihat flag sebelum saldo sempat ditulis).
+                self._call(self._handle_balance, account_type, balance)
             elif event == "asset_trading_settings_changed_v2":
                 ric, pct = parse_payout(payload)
                 self._call(self.on_payout, ric, pct)
@@ -153,6 +154,14 @@ class ConnectionBase:
                     )
         except Exception:
             log.exception("gagal memproses event masuk")
+
+    def _handle_balance(self, account_type: str, balance: float) -> None:
+        self.balance_received = True
+        if self.on_balance is not None:
+            try:
+                self.on_balance(account_type, balance)
+            except Exception:
+                log.exception("handler balance gagal")
 
     # -- API yang diimplementasi subclass -----------------------------------
     async def login(self) -> str:
@@ -325,8 +334,16 @@ class LiveConnection(ConnectionBase):
         self._ws: websocket.WebSocketApp | None = None
         self._ws_thread: threading.Thread | None = None
         self._heartbeat_thread: threading.Thread | None = None
+        self._send_lock = threading.Lock()  # ws.send tidak thread-safe
         self._closing = False
         self._reconnect_attempts = 0
+
+    def _ws_send(self, data: str) -> None:
+        ws = self._ws
+        if ws is None:
+            return
+        with self._send_lock:
+            ws.send(data)
 
     async def login(self) -> str:
         def _do_login() -> str:
@@ -389,7 +406,7 @@ class LiveConnection(ConnectionBase):
         self._reconnect_attempts = 0
         # Join berurutan saat open: connection, bo, account, asset.
         for msg in join_messages():
-            ws.send(json.dumps(msg))
+            self._ws_send(json.dumps(msg))
         self.joins_sent = True
         self._set_status("connected")
         if self._heartbeat_thread is None or not self._heartbeat_thread.is_alive():
@@ -402,7 +419,7 @@ class LiveConnection(ConnectionBase):
             try:
                 if self._ws is not None and self._ws.sock and self._ws.sock.connected:
                     for msg in heartbeat_messages(self.ref_counter):
-                        self._ws.send(json.dumps(msg))
+                        self._ws_send(json.dumps(msg))
             except Exception:
                 log.exception("heartbeat gagal")
 
@@ -431,7 +448,7 @@ class LiveConnection(ConnectionBase):
         if ws is None or not ws.sock or not ws.sock.connected:
             raise RetryableConnectionError("ws tidak terhubung")
         try:
-            ws.send(json.dumps(message))
+            self._ws_send(json.dumps(message))
         except Exception as exc:
             raise RetryableConnectionError(f"gagal kirim order: {exc}") from exc
 

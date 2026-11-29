@@ -202,13 +202,21 @@ def can_enter(
     expire_at: float,
     entry_offset_ms: int,
     min_remaining_ms: int = MIN_REMAINING_MS,
+    floor_window_ms: int = 0,
 ) -> bool:
     """Entry hanya dalam jendela entry_offset_ms sebelum expire_at
-    DAN sisa waktu >= 1500 ms."""
+    DAN sisa waktu >= 1500 ms.
+
+    floor_window_ms: jendela minimum efektif. Sinyal hanya dievaluasi saat
+    candle close (sisa = interval), jadi bila entry_offset_ms < interval*1000
+    tidak akan pernah ada entry. Floor ke interval*1000 mencegah trading
+    mati diam-diam pada interval > 5 detik.
+    """
     rem = remaining_ms(now, expire_at)
     if rem < min_remaining_ms:
         return False
-    if rem > entry_offset_ms:
+    window = max(int(entry_offset_ms), int(floor_window_ms))
+    if rem > window:
         return False
     return True
 

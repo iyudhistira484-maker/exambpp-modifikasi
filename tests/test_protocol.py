@@ -84,6 +84,15 @@ def test_can_enter_entry_offset_window():
     assert can_enter(103.2, 105, 2000) is True       # sisa 1800 ms di dalam jendela
 
 
+def test_can_enter_floor_window_for_longer_intervals():
+    # interval 15s: saat candle close sisa = 15000 ms. Tanpa floor, jendela
+    # entry_offset_ms=5000 membuat entry tidak pernah bisa (trading mati).
+    assert can_enter(100.0, 115, 5000) is False
+    assert can_enter(100.0, 115, 5000, floor_window_ms=15000) is True
+    # floor tidak melonggarkan batas keamanan 1500 ms
+    assert can_enter(113.6, 115, 5000, floor_window_ms=15000) is False
+
+
 # --- order ------------------------------------------------------------------
 
 def test_order_payload_amount_in_cents_and_fields():

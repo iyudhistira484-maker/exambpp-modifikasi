@@ -132,7 +132,10 @@ class Executor:
             ts = now if now is not None else time.time()
             strategy = "absolute" if self.expiry_fallback else self.cfg.expiry_strategy
             expire_at = calc_expire_at(ts, self.cfg.interval_seconds, strategy)
-            if not can_enter(ts, expire_at, self.cfg.entry_offset_ms):
+            if not can_enter(
+                ts, expire_at, self.cfg.entry_offset_ms,
+                floor_window_ms=self.cfg.interval_seconds * 1000,
+            ):
                 log.info(
                     "entry dilewat: sisa %.0f ms di luar jendela entry (min %d ms)",
                     remaining_ms(ts, expire_at),
@@ -188,9 +191,14 @@ class Executor:
                 created_at_ms=int(sent_at * 1000),
             )
             # Retry maksimal 3 kali jeda 2 detik untuk masalah jaringan.
+            # Sebelum tiap percobaan, pastikan sisa waktu masih >= 1500 ms —
+            # jangan sampai order nyaris kedaluwarsa saat terkirim.
             sent = False
             last_err: Exception | None = None
             for attempt in range(SEND_RETRIES):
+                if remaining_ms(time.time(), bid.expire_at) < MIN_REMAINING_MS:
+                    last_err = RuntimeError("sisa waktu < 1500 ms, order dibatalkan")
+                    break
                 try:
                     await self.conn.send_order(msg)
                     sent = True
@@ -260,21 +268,33 @@ class Executor:
             bid.trade_id, result="rejected", reason="; ".join(reasons)[:250]
         )
         self._pending = None
+        self._settle_event.set()  # bangunkan waiter - jangan tunggu timeout penuh
         self._release_state_after_settle()
         self.ctx.emit()
 
     def on_close(self, parsed: dict) -> None:
         """Settlement dari close_deal_batch."""
         bid = self._pending
-        if bid is not None and bid.ric == parsed["ric"]:
+        # Cocokkan ke bid yang menunggu: ric sama DAN waktu finish dekat
+        # expire_at bid ini (close telat dari bid lama jangan men-settle bid
+        # baru - itu salah hitung yang merugikan).
+        window_s = self.cfg.interval_seconds * 1.5
+        if (
+            bid is not None
+            and bid.ric == parsed["ric"]
+            and abs(parsed["finished_at"] - float(bid.expire_at)) <= window_s
+        ):
             result = settle_result(parsed["open_rate"], parsed["end_rate"], bid.trend)
             self._finalize(bid, result, parsed["open_rate"], parsed["end_rate"])
             return
-        # Rekonsiliasi: cocokkan ke trade terbuka di DB (tanpa pending aktif).
+        # Rekonsiliasi: cocokkan ke trade terbuka di DB (pending saja - baris
+        # UNKNOWN sudah final, jangan dihitung menang/kalah).
         for row in self.store.open_trades():
+            if row.result != "pending":
+                continue
             if row.ric != parsed["ric"]:
                 continue
-            if abs(parsed["finished_at"] - float(row.expire_at)) > self.cfg.interval_seconds * 1.5:
+            if abs(parsed["finished_at"] - float(row.expire_at)) > window_s:
                 continue
             result = settle_result(parsed["open_rate"], parsed["end_rate"], row.trend)
             profit = self._profit(result, float(row.stake), float(row.payout_pct))

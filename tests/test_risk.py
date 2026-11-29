@@ -19,10 +19,23 @@ def make_risk(**over) -> RiskManager:
 def test_round_stake_thousand():
     assert round_stake(14000) == 14000
     assert round_stake(18200) == 18000
-    assert round_stake(18500) == 19000 or round_stake(18500) == 18000  # banker's rounding
+    assert round_stake(18500) in (18000, 19000)  # banker's rounding
     assert round_stake(500) == 1000
     assert round_stake(0) == 1000
     assert round_stake(28000.7) == 28000
+
+
+def test_check_stop_not_triggered_without_start_balance():
+    """Saldo awal belum terbaca (0) -> jangan langsung dianggap stop loss."""
+    r = make_risk()
+    r.session_start_balance = 0.0
+    assert r.check_stop() is None
+    ok, _ = r.can_trade(balance=1_000_000, now=100.0)
+    assert ok is True
+    # setelah saldo diketahui, guard normal berlaku lagi
+    r.session_start_balance = 1_000_000
+    r.daily_profit = -100_000
+    assert r.check_stop() == "daily stop loss tercapai"
 
 
 def test_martingale_loss_multiplies_and_rounds():
