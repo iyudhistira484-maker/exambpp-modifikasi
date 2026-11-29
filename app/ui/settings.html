@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cello Trading - Pengaturan</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script src="/static/app.js"></script>
+<style>[x-cloak] { display: none !important; } body { background: #0b0e14; }</style>
+</head>
+<body class="text-slate-200 min-h-screen font-sans" x-data="settingsPage()" x-init="init()">
+  <header class="flex items-end justify-between px-6 py-4 border-b border-slate-800">
+    <div class="flex items-end gap-3">
+      <h1 class="text-3xl font-black tracking-[0.35em] text-emerald-400">CELLO</h1>
+      <span class="text-xs font-semibold tracking-[0.55em] text-slate-400 pb-1">TRADING</span>
+    </div>
+    <a href="/" class="text-sm text-slate-400 hover:text-slate-200">&larr; Kembali ke Dashboard</a>
+  </header>
+
+  <main class="max-w-3xl mx-auto p-6">
+    <div class="bg-slate-900/60 rounded-xl border border-slate-800 p-6">
+      <h2 class="text-lg font-semibold mb-1">Konfigurasi</h2>
+      <p class="text-xs text-slate-500 mb-5">
+        Aplikasi otomasi pribadi. Bukan produk investasi dan bukan saran keuangan.
+        Password disimpan terenkripsi (Fernet).
+      </p>
+
+      <!-- Kredensial -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Mode</label>
+          <select x-model="form.mode" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+            <option value="mock">mock (tanpa jaringan)</option>
+            <option value="live">live</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Platform</label>
+          <input type="text" x-model="form.platform" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Email</label>
+          <input type="email" x-model="form.email" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Password</label>
+          <input type="password" x-model="form.password" placeholder="biarkan kosong bila tidak diubah"
+                 class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Wallet</label>
+          <select x-model="form.wallet_type" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+            <option value="demo">demo</option>
+            <option value="live">live</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Aset (RIC)</label>
+          <input type="text" x-model="form.asset_ric" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <!-- Parameter trading -->
+      <h3 class="text-sm font-semibold text-slate-300 mt-6 mb-2">Parameter Trading</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Nominal stake (Rp)</label>
+          <input type="number" x-model.number="form.base_stake" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Interval (detik)</label>
+          <input type="number" step="5" x-model.number="form.interval_seconds" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Strategi expiry</label>
+          <select x-model="form.expiry_strategy" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+            <option value="grid">grid</option>
+            <option value="absolute">absolute</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Payout (%)</label>
+          <input type="number" x-model.number="form.payout_pct" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Martingale multiplier</label>
+          <input type="number" step="0.1" x-model.number="form.martingale_multiplier" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Max martingale steps</label>
+          <input type="number" x-model.number="form.max_martingale_steps" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Min confidence</label>
+          <input type="number" step="0.05" x-model.number="form.min_confidence" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Cooldown (detik)</label>
+          <input type="number" x-model.number="form.cooldown_seconds" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Entry offset (ms)</label>
+          <input type="number" step="100" x-model.number="form.entry_offset_ms" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <!-- Batas risiko -->
+      <h3 class="text-sm font-semibold text-slate-300 mt-6 mb-2">Batas Risiko Sesi</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Stop loss harian (%)</label>
+          <input type="number" x-model.number="form.daily_stop_loss_pct" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Target profit harian (%)</label>
+          <input type="number" x-model.number="form.daily_target_profit_pct" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Max trade / sesi</label>
+          <input type="number" x-model.number="form.max_trades_per_session" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Max kalah beruntun</label>
+          <input type="number" x-model.number="form.max_consecutive_losses" class="w-full bg-slate-800 rounded-lg px-3 py-2 text-sm">
+        </div>
+      </div>
+
+      <!-- Opsi desktop -->
+      <h3 class="text-sm font-semibold text-slate-300 mt-6 mb-2">Desktop</h3>
+      <div class="flex items-center gap-6 text-sm">
+        <label class="flex items-center gap-2">
+          <input type="checkbox" x-model="form.autostart" class="accent-emerald-500"> Autostart (HKCU Run)
+        </label>
+        <label class="flex items-center gap-2">
+          <input type="checkbox" x-model="form.minimize_to_tray" class="accent-emerald-500"> Minimize ke tray
+        </label>
+      </div>
+
+      <!-- Aksi -->
+      <div class="flex flex-wrap items-center gap-3 mt-8">
+        <button @click="save()"
+                class="px-5 py-2.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-semibold text-sm">
+          Simpan
+        </button>
+        <button @click="testConnection()"
+                class="px-5 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-600 font-semibold text-sm"
+                :disabled="testing"
+                x-text="testing ? 'Menguji...' : 'Tes Koneksi'">
+        </button>
+        <button @click="start()"
+                class="px-5 py-2.5 rounded-lg font-semibold text-sm transition"
+                :class="testOk ? 'bg-emerald-600 hover:bg-emerald-500 text-white' : 'bg-slate-800 text-slate-600 cursor-not-allowed'"
+                :disabled="!testOk">
+          Mulai
+        </button>
+        <span class="text-xs" :class="statusClass()" x-text="status"></span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

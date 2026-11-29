@@ -1,0 +1,112 @@
+# Cello Trading
+
+Aplikasi otomasi pribadi, bukan produk investasi dan bukan saran keuangan — profit tidak dijamin.
+
+Desktop Windows untuk otomasi trading rule-based (if-then murni, tanpa ML / tanpa model
+prediksi) di platform Stockity, aset **Crypto IDX Prediction (Z-CRY/IDX)** — binary option
+PUT/CALL dengan nominal, expiry detik, dan hasil biner. Risiko dikelola di level stake dan
+sesi (martingale terbatas, stop loss harian, target profit, batas kalah beruntun), bukan
+stop loss per posisi.
+
+## Instalasi
+
+1. Python 3.11 (saat development) — untuk pemakaian akhir cukup hasil build (lihat *Build*).
+2. `pip install -r requirements.txt`
+3. Jalankan: `python main.py`
+
+Semua data aplikasi berada di `%APPDATA%\CelloTrading` (config.yaml, `cello.db`, log,
+kunci enkripsi). Aplikasi tidak pernah menulis ke folder `.exe`. Password disimpan
+terenkripsi (Fernet) dengan kunci di file terpisah.
+
+## Mode MOCK (demo tanpa akun)
+
+Syarat nomor satu: aplikasi harus bisa didemokan tanpa akun.
+
+- Set `mode: "mock"` di config (default), atau jalankan dengan env `MOCK=true`.
+- Mock = **nol jaringan, nol kredensial**: tick sintetis random-walk, pipeline penuh
+  (sinyal → risiko → order → settlement acak sesuai payout → DB), semua tercatat di
+  `cello.db`.
+- Saat mode mock, sesi berjalan otomatis begitu aplikasi dibuka.
+
+## Pindah ke akun demo (live)
+
+1. Buka **Konfigurasi** dari dashboard.
+2. Isi email + password platform, pilih wallet `demo`, nominal stake, interval, batas risiko.
+3. Tekan **Tes Koneksi** (login tanpa order). Tombol **Mulai** aktif setelah tes sukses.
+4. Tekan **Mulai**.
+
+Protokol mengikuti library komunitas yang terbukti jalan (login passport + WebSocket
+Phoenix Channels). Pada run pertama mode live, semua event mentah yang belum dikenal
+di-log level DEBUG untuk pemetaan event tick — parser tick di `app/market.py` masih
+berstatus TODO sampai pemetaan itu terbukti.
+
+## Build (Windows)
+
+```
+build.bat
+```
+
+Menghasilkan `dist\CelloTrading\CelloTrading.exe` (PyInstaller `--onedir --windowed`,
+ikon `cello.ico` dibuat dari `logo.png` 512px via Pillow). Salin seluruh folder
+`dist\CelloTrading` ke mesin target. Alternatif build dengan Nuitka tercatat di dalam
+`build.bat`.
+
+## Fitur desktop
+
+- Mutex `Global\CelloTradingSingleton` — instance kedua memfokuskan jendela lama.
+- Jendela 1280x800; tombol close menyembunyikan jendela ke tray (proses tetap hidup).
+  Keluar hanya dari menu tray (menutup WS dan flush DB dengan rapi).
+- Ikon tray mengikuti status; autostart HKCU Run opsional (`autostart: true`).
+- Tanpa WebView2: otomatis membuka browser default.
+- Log JSON rotasi harian; email/password/token disensor jadi `***`; data > 90 hari
+  dihapus tiap start.
+
+## Konfigurasi ringkas
+
+| Kunci | Keterangan |
+| --- | --- |
+| `mode` | `mock` / `live` |
+| `wallet_type` | `demo` / `live` |
+| `interval_seconds` | kelipatan 5 (default 5) |
+| `expiry_strategy` | `grid` (expire_at jatuh tepat di batas interval) / `absolute` (fallback bila server komplain) |
+| `base_stake`, `martingale_multiplier`, `max_martingale_steps` | manajemen stake (kalah: x multiplier dibulatkan 1000; menang/draw: reset) |
+| `daily_stop_loss_pct`, `daily_target_profit_pct`, `max_trades_per_session`, `max_consecutive_losses`, `cooldown_seconds` | guard sesi |
+| `min_confidence`, `entry_offset_ms` | ambang sinyal & jendela entry (sisa wajib >= 1500 ms) |
+| `payout_pct` | payout aset (mock); di live dibaca dari event server |
+
+## Sinyal (deterministik, pada candle close)
+
+EMA 9 vs 21 (arah tren), RSI 14 (tolak CALL saat > 78, tolak PUT saat < 22),
+Bollinger 20/2 (mean-reversion di band luar), filter ATR(14) di bawah persentil 30
+dari 100 candle (skip), konfirmasi minimal 2 candle searah. Semua keputusan — termasuk
+penolakan — masuk log dan tabel `signals`.
+
+## Pengujian
+
+```
+python -m pytest tests/ -q
+```
+
+Mencakup martingale stake, guard stop tepat di batas, transisi state, validasi
+konfigurasi, sinyal sintetis, dan perhitungan `expire_at` grid untuk interval
+5/15/30/60 detik termasuk kasus detik tepat di batas.
+
+## Struktur
+
+```
+main.py              entry point desktop (mutex, tray, jendela, lifecycle)
+app/paths.py         lokasi %APPDATA%\CelloTrading
+app/config.py        konfigurasi Pydantic + enkripsi password
+app/protocol.py      protokol Stockity (join, order, expiry grid, parser event)
+app/connection.py    MockConnection (tanpa jaringan) & LiveConnection (WS)
+app/market.py        ring buffer tick + candle + parser tick (TODO live)
+app/signals.py       indikator & sinyal deterministik
+app/risk.py          martingale stake + guard sesi
+app/executor.py      eksekusi order (satu per waktu) + engine pipeline
+app/state.py         state machine + runtime context
+app/store.py         SQLite: sessions, trades, signals
+app/api.py           FastAPI lokal (127.0.0.1, port acak)
+app/tray.py          system tray
+app/ui/              dashboard, settings, app.js
+tests/               pytest
+```

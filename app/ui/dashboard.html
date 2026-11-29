@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cello Trading</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+<script src="/static/app.js"></script>
+<style>
+  [x-cloak] { display: none !important; }
+  body { background: #0b0e14; }
+  .cello-glow { text-shadow: 0 0 18px rgba(52, 211, 153, .35); }
+</style>
+</head>
+<body class="text-slate-200 min-h-screen font-sans" x-data="dashboard()" x-init="init()">
+  <!-- Header -->
+  <header class="flex items-end justify-between px-6 py-4 border-b border-slate-800">
+    <div class="flex items-end gap-3">
+      <h1 class="text-4xl font-black tracking-[0.35em] text-emerald-400 cello-glow">CELLO</h1>
+      <span class="text-sm font-semibold tracking-[0.55em] text-slate-400 pb-1">TRADING</span>
+    </div>
+    <div class="flex items-center gap-2 text-xs">
+      <span class="px-2 py-1 rounded bg-slate-800 text-slate-300"
+            x-text="state.mode === 'mock' ? 'MODE MOCK' : 'MODE LIVE'"></span>
+      <span class="px-2 py-1 rounded"
+            :class="state.server_status === 'connected' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+            x-text="'Server: ' + (state.server_status || '-')"></span>
+    </div>
+  </header>
+
+  <!-- Dua kolom -->
+  <main class="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4">
+    <!-- Kiri: chart -->
+    <section class="lg:col-span-2 bg-slate-900/60 rounded-xl border border-slate-800 p-3">
+      <div class="flex items-center justify-between mb-2 px-1">
+        <h2 class="text-sm font-semibold text-slate-400 tracking-wider"
+            x-text="(state.asset_ric || '') + ' · ' + (state.interval_seconds || 5) + 's'"></h2>
+        <div class="text-xs text-slate-500">
+          Keputusan terakhir:
+          <span :class="state.last_decision && state.last_decision.direction ? 'text-emerald-400' : 'text-rose-400'"
+                x-text="decisionText()"></span>
+        </div>
+      </div>
+      <div id="chart" class="w-full" style="height: 460px;"></div>
+    </section>
+
+    <!-- Kanan: panel status -->
+    <aside class="flex flex-col gap-4">
+      <!-- Profit hari ini -->
+      <div class="bg-slate-900/60 rounded-xl border border-slate-800 p-4">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Profit Hari Ini</div>
+        <div class="text-3xl font-bold mt-1"
+             :class="state.profit_today > 0 ? 'text-emerald-400' : (state.profit_today < 0 ? 'text-rose-400' : 'text-slate-200')"
+             x-text="formatRp(state.profit_today)"></div>
+        <div class="grid grid-cols-2 gap-2 mt-3 text-xs text-slate-400">
+          <div>Saldo<br><span class="text-slate-200 font-semibold" x-text="formatRp(state.balance)"></span></div>
+          <div>Payout aset aktif<br><span class="text-amber-300 font-semibold" x-text="(state.payout_pct || 0) + '%'"></span></div>
+          <div>Status sesi<br><span class="font-semibold" :class="stateBadgeClass()" x-text="state.state"></span></div>
+          <div>Runtime<br><span class="text-slate-200 font-semibold" x-text="formatRuntime(state.runtime_seconds)"></span></div>
+        </div>
+      </div>
+
+      <!-- Bid berjalan -->
+      <div class="bg-slate-900/60 rounded-xl border border-slate-800 p-4">
+        <div class="text-xs uppercase tracking-widest text-slate-500">Bid Berjalan</div>
+        <template x-if="state.current_bid">
+          <div class="mt-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-xs font-bold"
+                    :class="state.current_bid.trend === 'call' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'"
+                    x-text="state.current_bid.trend.toUpperCase()"></span>
+              <span class="text-sm font-semibold" x-text="formatRp(state.current_bid.stake)"></span>
+            </div>
+            <div class="text-xs text-slate-400 mt-1">
+              Sisa waktu: <span class="text-slate-200" x-text="((state.current_bid.remaining_ms || 0)/1000).toFixed(1) + 's'"></span>
+              · Ref <span x-text="state.current_bid.ref"></span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded mt-2 overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all"
+                   :style="'width:' + Math.round((state.current_bid.progress || 0) * 100) + '%'"></div>
+            </div>
+          </div>
+        </template>
+        <template x-if="!state.current_bid">
+          <div class="mt-2 text-sm text-slate-500">Tidak ada bid terbuka</div>
+        </template>
+      </div>
+
+      <!-- Riwayat -->
+      <div class="bg-slate-900/60 rounded-xl border border-slate-800 p-4 flex-1">
+        <div class="text-xs uppercase tracking-widest text-slate-500 mb-2">Riwayat 10 Bid Terakhir</div>
+        <table class="w-full text-xs">
+          <thead class="text-slate-500">
+            <tr class="text-left">
+              <th class="pb-1">Waktu</th><th>Arah</th><th class="text-right">Stake</th>
+              <th class="text-right">Hasil</th><th class="text-right">Profit</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="t in (state.trades || [])" :key="t.id">
+              <tr class="border-t border-slate-800/70">
+                <td class="py-1 text-slate-400" x-text="formatTime(t.sent_at)"></td>
+                <td>
+                  <span :class="t.trend === 'call' ? 'text-emerald-400' : 'text-rose-400'"
+                        x-text="(t.trend || '').toUpperCase()"></span>
+                </td>
+                <td class="text-right text-slate-300" x-text="formatRp(t.stake)"></td>
+                <td class="text-right">
+                  <span :class="resultClass(t.result)" x-text="t.result"></span>
+                </td>
+                <td class="text-right"
+                    :class="t.profit > 0 ? 'text-emerald-400' : (t.profit < 0 ? 'text-rose-400' : 'text-slate-400')"
+                    x-text="formatRp(t.profit)"></td>
+              </tr>
+            </template>
+            <tr x-show="!(state.trades || []).length">
+              <td colspan="5" class="py-3 text-center text-slate-600">Belum ada bid</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tombol -->
+      <div class="grid grid-cols-2 gap-3">
+        <a href="/settings"
+           class="text-center px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition">
+          Konfigurasi
+        </a>
+        <button @click="stopSession()"
+                class="px-4 py-3 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white font-semibold transition">
+          Hentikan
+        </button>
+      </div>
+      <div x-show="state.last_error" x-cloak
+           class="text-xs text-rose-300 bg-rose-500/10 border border-rose-500/30 rounded-lg px-3 py-2"
+           x-text="state.last_error"></div>
+    </aside>
+  </main>
+</body>
+</html>

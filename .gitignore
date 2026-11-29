@@ -1,0 +1,10 @@
+# Build & artefak lokal
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+logo.png
+cello.ico
+*.log

@@ -1,0 +1,13 @@
+pywebview==5.1
+websocket-client==1.8.0
+requests==2.32.3
+fastapi==0.115.0
+uvicorn==0.30.6
+sqlalchemy==2.0.35
+pydantic==2.9.2
+pydantic-settings==2.5.2
+structlog==24.4.0
+pystray==0.19.5
+pillow==10.4.0
+cryptography==43.0.1
+pytest==8.3.3
