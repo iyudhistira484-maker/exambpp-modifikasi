@@ -380,6 +380,7 @@ class LiveConnection(ConnectionBase):
         self._send_lock = threading.Lock()  # ws.send tidak thread-safe
         self._closing = False
         self._reconnect_attempts = 0
+        self._raw_logged = 0  # sampel pesan mentah untuk pemetaan run live
 
     def _ws_send(self, data: str) -> None:
         ws = self._ws

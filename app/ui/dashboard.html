@@ -58,7 +58,11 @@
              :class="state.profit_today > 0 ? 'text-emerald-400' : (state.profit_today < 0 ? 'text-rose-400' : 'text-slate-200')"
              x-text="formatRp(state.profit_today)"></div>
         <div class="grid grid-cols-2 gap-2 mt-3 text-xs text-slate-400">
-          <div>Saldo<br><span class="text-slate-200 font-semibold" x-text="formatRp(state.balance)"></span></div>
+          <div>Saldo<br><span class="text-slate-200 font-semibold" x-text="formatRp(state.balance)"></span>
+            <div class="text-[10px] text-amber-400/80 mt-1 leading-tight"
+                 x-show="state.mode === 'live' && !state.balance"
+                 x-text="'Menunggu event saldo dari server... (kirim log bila > 1 menit)'"></div>
+          </div>
           <div>Payout aset aktif<br><span class="text-amber-300 font-semibold" x-text="(state.payout_pct || 0) + '%'"></span></div>
           <div>Status sesi<br><span class="font-semibold" :class="stateBadgeClass()" x-text="state.state"></span></div>
           <div>Runtime<br><span class="text-slate-200 font-semibold" x-text="formatRuntime(state.runtime_seconds)"></span></div>
