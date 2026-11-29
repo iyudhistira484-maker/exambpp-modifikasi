@@ -36,9 +36,16 @@ Syarat nomor satu: aplikasi harus bisa didemokan tanpa akun.
 4. Tekan **Mulai**.
 
 Protokol mengikuti library komunitas yang terbukti jalan (login passport + WebSocket
-Phoenix Channels). Pada run pertama mode live, semua event mentah yang belum dikenal
-di-log level DEBUG untuk pemetaan event tick — parser tick di `app/market.py` masih
-berstatus TODO sampai pemetaan itu terbukti.
+Phoenix Channels).
+
+**Run pertama mode live (penting):** semua event mentah yang belum dikenal dicatat
+sekali per jenisnya di `%APPDATA%\CelloTrading\logs\cello.log` (level DEBUG, kunci
+`event` + `keys`) untuk memetakan event tick. Jika chart masih kosong setelah
+beberapa menit (parser tick belum terbukti), kirim isi `cello.log` ke pengembang
+agar parser `app/market.py` dikunci ke nama event & field harga yang benar.
+
+Menyimpan konfigurasi yang berubah saat sesi berjalan akan **menghentikan sesi
+otomatis** — tekan **Mulai** lagi untuk memakai konfigurasi baru.
 
 ## Build (Windows)
 

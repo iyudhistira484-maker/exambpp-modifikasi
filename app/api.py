@@ -125,6 +125,8 @@ def build_app(ctx: Any) -> FastAPI:
         except Exception as exc:
             raise HTTPException(400, f"konfigurasi tidak valid: {exc}") from exc
         save_config(new_cfg)
+        was_running = bool(getattr(ctx, "running", False))
+        changed = new_cfg.model_dump() != ctx.config.model_dump()
         ctx.config = new_cfg
         if getattr(ctx, "on_config_change", None) is not None:
             try:
@@ -132,7 +134,11 @@ def build_app(ctx: Any) -> FastAPI:
             except Exception:
                 pass
         ctx.emit()
-        return JSONResponse({"ok": True, "settings": new_cfg.redacted_dict()})
+        return JSONResponse({
+            "ok": True,
+            "settings": new_cfg.redacted_dict(),
+            "session_stopped": bool(was_running and changed),
+        })
 
     @app.post("/test-connection")
     async def test_connection():

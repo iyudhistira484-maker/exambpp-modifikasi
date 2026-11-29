@@ -184,8 +184,15 @@ function settingsPage() {
           body: JSON.stringify(payload),
         });
         if (!r.ok) throw new Error(await r.text());
-        this.status = 'Tersimpan';
-        this.statusKind = 'ok';
+        const data = await r.json();
+        if (data.session_stopped) {
+          this.status = 'Tersimpan — sesi lama dihentikan. Tekan Mulai untuk memakai konfigurasi baru.';
+          this.statusKind = 'info';
+          this.testOk = false; // tes koneksi ulang dengan konfigurasi baru
+        } else {
+          this.status = 'Tersimpan';
+          this.statusKind = 'ok';
+        }
       } catch (e) {
         this.status = 'Gagal menyimpan: ' + e.message;
         this.statusKind = 'err';

@@ -62,6 +62,10 @@ def setup_logging() -> None:
     root = logging.getLogger()
     root.setLevel(logging.INFO)
     root.addHandler(handler)
+    # Event mentah yang belum dikenal harus TERSIMPAN untuk pemetaan tick
+    # live (sekali per jenis event, level DEBUG) -> logger koneksi di-DEBUG
+    # sementara root tetap INFO.
+    logging.getLogger("cello.connection").setLevel(logging.DEBUG)
     if not getattr(sys, "frozen", False):
         stream = logging.StreamHandler()
         stream.setFormatter(logging.Formatter("%(asctime)s %(name)s %(message)s"))
@@ -366,9 +370,18 @@ class CelloApp:
         self.ctx.emit()
 
     def _apply_config(self, cfg: AppConfig) -> None:
-        """Config yang disimpan dari UI harus dipakai sesi berikutnya."""
+        """Config yang disimpan dari UI harus dipakai sesi berikutnya.
+
+        Bila sesi sedang berjalan DAN config berubah, hentikan sesi otomatis
+        supaya tidak ada trading berlanjut dengan konfigurasi lama (mis. mock
+        masih jalan setelah user pindah ke live).
+        """
+        changed = self.cfg.model_dump() != cfg.model_dump()
         self.cfg = cfg
         self.ctx.config = cfg
+        if changed and self.ctx.running and self.loop is not None:
+            log.info("konfigurasi berubah saat sesi berjalan -> sesi dihentikan")
+            self.loop.create_task(self.stop_session())
 
     def _notify(self, reason: str) -> None:
         log.warning("NOTIFIKASI: %s", reason)
