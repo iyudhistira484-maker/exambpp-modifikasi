@@ -10,9 +10,14 @@ stop loss per posisi.
 
 ## Instalasi
 
-1. Python 3.11 (saat development) — untuk pemakaian akhir cukup hasil build (lihat *Build*).
+1. **Python 3.11** (wajib; versi 3.10–3.13 masih didukung, **Python 3.14 tidak**
+   karena paket `pillow`/`pydantic-core` belum punya wheel untuknya) — untuk
+   pemakaian akhir cukup hasil build (lihat *Build*).
 2. `pip install -r requirements.txt`
 3. Jalankan: `python main.py`
+
+Jika mesin punya beberapa versi Python, buat venv dengan eksplisit:
+`py -3.11 -m venv .venv` lalu `.venv\Scripts\activate`.
 
 Semua data aplikasi berada di `%APPDATA%\CelloTrading` (config.yaml, `cello.db`, log,
 kunci enkripsi). Aplikasi tidak pernah menulis ke folder `.exe`. Password disimpan

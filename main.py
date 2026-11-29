@@ -1,11 +1,28 @@
 """Cello Trading - entry point desktop Windows.
 
-- Mutex Global\CelloTradingSingleton; instance kedua memfokuskan jendela lama.
+- Mutex ``Global\\CelloTradingSingleton``; instance kedua memfokuskan jendela lama.
 - Jendela pywebview 1280x800; close = sembunyi ke tray, keluar dari menu tray.
 - Tanpa WebView2: buka browser default.
 - Keluar rapi: tutup WS, flush DB.
 """
 from __future__ import annotations
+
+import sys
+
+# Guard versi: pin dependency (Pillow 10.4, pydantic-core 2.23) hanya punya
+# wheel prebuilt untuk CPython 3.10-3.13. Python 3.14 akan gagal mengompilasi
+# dari source saat pip install -r requirements.txt.
+if not ((3, 10) <= sys.version_info[:2] <= (3, 13)):
+    sys.exit(
+        "Cello Trading membutuhkan Python 3.11 (didukung juga 3.10-3.13).\n"
+        f"Terdeteksi Python {sys.version.split()[0]}.\n"
+        "Install Python 3.11 dari python.org (centang 'Add python.exe to PATH'),\n"
+        "lalu buat ulang virtual environment:\n"
+        "  rmdir /s /q .venv\n"
+        "  py -3.11 -m venv .venv\n"
+        "  .venv\\Scripts\\activate\n"
+        "  pip install -r requirements.txt"
+    )
 
 import asyncio
 import logging
