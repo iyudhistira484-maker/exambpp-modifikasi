@@ -59,12 +59,23 @@ koneksi tidak sampai ke server (bukan kredensial) — biasanya blokiran ISP /
 firewall. Urutan penanganan:
 
 0. **Cek pembajakan DNS**: jalankan `nslookup api.stockity.id` — bila jawabnya
-   mengarah ke host aneh (mis. `filter.*.com`, `internetpositif`, dsb.), DNS
-   ISP kamu dialihkan ke server filter. Buktikan dengan resolver lain:
-   `nslookup api.stockity.id 1.1.1.1`. Bila jawabannya berbeda/normal, ganti
-   DNS adapter jaringan ke `1.1.1.1` / `8.8.8.8` (atau aktifkan DoH di
-   Windows) lalu `ipconfig /flushdns` dan coba lagi. Bila tetap diblok,
-   pakai VPN/proxy — keduanya mem-bypass pembajakan DNS.
+   mengarah ke host aneh (mis. `filter.*.com`, `internetpositif`, dsb.) DAN
+   `nslookup api.stockity.id 1.1.1.1` juga memberi jawaban palsu yang sama,
+   berarti ISP melakukan **intercept DNS transparan** (jawaban resolver apa pun
+   dipalsukan). Ganti DNS biasa TIDAK cukup. Uji apakah IP asli masih bisa
+   dihubungi (bypass DNS total):
+   `curl -I --connect-timeout 10 --resolve stockity.id:443:104.21.42.217 https://stockity.id`
+   - Berhasil → jaringan tembus ke server asli; perbaiki dengan salah satu:
+     (a) **pin IP di file hosts** (jalankan Notepad sebagai Administrator, buka
+     `C:\Windows\System32\drivers\etc\hosts`, tambah baris
+     `104.21.42.217 stockity.id` / `api.stockity.id` / `ws.stockity.id`
+     (IP cadangan `172.67.166.154`), simpan, `ipconfig /flushdns`);
+     (b) aktifkan **DNS terenkripsi (DoH)** di Windows (Settings → Network →
+     DNS → Manual → 1.1.1.1 dengan "DNS over HTTPS: On");
+     (c) VPN.
+   - Timeout juga → ISP memblokir sampai level IP/SNI → **VPN / proxy**
+     (atau hotspot operator lain).
+   Jangan menilai dari browser: browser bisa tembus karena Secure DNS/DoH.
 1. Buka `https://stockity.id` di browser dari jaringan yang sama. Kalau juga
    tidak bisa → jaringan memang memblokir. (Browser bisa tetap tembus karena
    Secure DNS/DoH — bukan berarti jaringan bersih.)
